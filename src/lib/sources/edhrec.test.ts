@@ -6,6 +6,7 @@ import {
   getCommanderTheme,
   getCommanderStats,
   getTheme,
+  parseAverageDeck,
   parseCardPairings,
   parseCardStats,
   parseCommanderCombos,
@@ -246,5 +247,23 @@ describe("commander combos", () => {
     expect(combos[0].results.length).toBeGreaterThan(0);
     // Some need three or more cards.
     expect(combos.some((c) => c.cards.length >= 3)).toBe(true);
+  });
+});
+
+describe("parseAverageDeck", () => {
+  const page = (copies: number): RawPage => ({ deck: { commander: ["Krenko, Mob Boss"], cards: { creature: [["Goblin Matron", 1], ["Krenko, Mob Boss", 1]], land: [["Mountain", copies]] } } });
+
+  it("lists the commander apart from the rest", () => {
+    expect(parseAverageDeck(page(98), "average-decks/krenko-mob-boss")).toEqual({
+      name: "Krenko: EDHREC average",
+      url: "https://edhrec.com/average-decks/krenko-mob-boss",
+      commanders: ["Krenko, Mob Boss"],
+      cards: [{ name: "Goblin Matron", qty: 1 }, { name: "Mountain", qty: 98 }],
+    });
+  });
+
+  it("is nothing when there's no whole deck on the page", () => {
+    expect(parseAverageDeck(page(12), "average-decks/krenko-mob-boss")).toBeNull();
+    expect(parseAverageDeck({}, "average-decks/nobody")).toBeNull();
   });
 });

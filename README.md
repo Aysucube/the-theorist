@@ -30,6 +30,9 @@ export) or upload a CSV from a collection app such as ManaBox, Deckbox or Dragon
 with a name column and a count column works. Add to what's there or replace it, change counts
 card by card, and filter by color, type or commanders.
 
+And in the **Battle Arena** you can play the decks: a full game of Commander against three computer
+players ([more below](#battle-arena)).
+
 ### How decks are judged
 
 Decks are built and judged by one set of rules, drawn from deckbuilding guides (The Command
@@ -213,6 +216,36 @@ Things move with purpose, briefly, using strong ease-out curves:
 
 Animations only move, scale and fade, so they stay smooth. They're switched off when the system
 asks for reduced motion.
+
+## Battle Arena
+
+A full game of Commander against three computer players. Each of the four seats gets its deck one of
+four ways: **random** (EDHREC's average deck for one of the 1,200 most-played commanders, or a public
+100-card deck from Archidekt, at any bracket you ask for), **by commander**, one of **My Decks**, or
+a **pasted list**. Shuffle the random ones again until you like the table, then start.
+
+- **The stack works as in the rules.** Spells and abilities wait on it, every player in turn order
+  gets priority to answer, and the top one resolves first. Whoever acts keeps priority, triggers
+  that go off together go on in turn order (yours in the order you pick, asked once a game), a
+  spell whose targets are all gone does nothing, and split second, cascade, storm, copies and
+  counterspells all follow from that.
+- **Triggers go off by themselves**, along with everything else on the cards: costs, commander tax
+  and damage, combat keywords, tokens and counters, replacement effects, state-based actions.
+  Mana is paid for you.
+- **You're only asked when there's something to decide.** The dots under the steps say where you
+  want to stop; **Full control** stops everywhere. **Undo** goes back one decision at a time, all
+  the way to the opening hand.
+- **What a card says is read from its rules text**, not looked up in a list, so new cards work too.
+  About five in six of the cards people play are read whole. When part of one isn't, the table says
+  so in orange, with that part's words, and leaves it to you: right-click any card, player or pile
+  to tap, move, copy, add counters, change life, make tokens and so on, with the same shortcuts as
+  on EDHPlay (T, X, K...). Press **?** at the table for all of them.
+- **The game is saved as you play.** Leave, or close the app, and pick it back up later.
+
+The rules live in `src/lib/arena` (plain TypeScript, no screen or network): `game.ts` runs turns,
+priority and the stack, `card.ts` and the `*-text.ts` files read cards, `ai.ts` plays the other
+seats, and `session.ts` is one game as the screen plays it. Everything random comes from the game's
+seed, so a save is only the decks and your answers.
 
 ## The desktop app
 
@@ -451,6 +484,9 @@ same pages their own websites use, so the app is built to stay a light, polite v
   each card is looked up once.
 - A commander's game plan adds one search of EDHREC's articles for its name, cached for days; its
   playstyles and curve come from the EDHREC page already read for it.
+- The Battle Arena reads at most a few pages for each random deck: EDHREC's list of commanders and
+  one average deck, or one page of Archidekt's deck search and one deck. They're kept on the computer
+  like EDHREC's other pages (Archidekt's for a week), and a visitor can ask 30 times a minute.
 - The exchange rate is one request to Frankfurter (or ExchangeRate-API), cached for hours. Full set
   names come from Scryfall's set list, one request cached for days.
 - PH deals checks prices through the same one-card-at-a-time queue as "Check ₱", and only while
@@ -512,6 +548,10 @@ otherwise it's memory only, like Next's own.
   with no stock counts, so its prices are marked **Stock not confirmed** and count as one copy each.
   They still compete on price, and Shopping says to check first. Once the store shows real counts,
   the app uses them, drops what's sold out, and the mark goes away.
+- In the Battle Arena, the computer plays sensibly but not like an expert: it casts what it can,
+  attacks where it's safe or worth it, and answers what threatens it, without planning around your
+  combos. Part of about one card in six is left to you to carry out by hand, and a saved game can't be
+  picked up after an update that changes the rules or its cards.
 - For decks needing more than three stores, the shopping list uses a quick
   approximation, which may not always find the fewest stores.
 

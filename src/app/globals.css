@@ -939,3 +939,262 @@ html.spells .spell-card:not([data-cast]) {
     animation: none;
   }
 }
+
+/* The Battle Arena's table (components/arena): a runed table under the whole
+   window. Cards that can be used glow; ones chosen are ringed. */
+.arena-table {
+  background:
+    radial-gradient(60rem 34rem at 42% 48%, rgb(47 125 246 / 0.16), transparent 70%),
+    linear-gradient(180deg, #050812, #070d1b 48%, #050812);
+}
+.arena-foes {
+  grid-auto-flow: column;
+  grid-auto-columns: 86%;
+}
+@media (min-width: 640px) {
+  .arena-foes {
+    grid-template-columns: var(--foes);
+    transition: grid-template-columns 400ms var(--ease-out);
+  }
+}
+.arena-side {
+  border: 1px solid color-mix(in oklab, var(--seat) 14%, var(--line));
+  background: linear-gradient(180deg, color-mix(in oklab, var(--seat) 5%, transparent), transparent 60%), rgb(11 18 34 / 0.55);
+  transition:
+    border-color 250ms ease,
+    box-shadow 250ms ease,
+    opacity 400ms ease;
+}
+.arena-side[data-active] {
+  border-color: color-mix(in oklab, var(--seat) 65%, transparent);
+  box-shadow: 0 0 34px -14px var(--seat);
+}
+.arena-side[data-lost] {
+  opacity: 0.35;
+  filter: grayscale(0.8);
+}
+.arena-card {
+  cursor: pointer;
+  touch-action: manipulation;
+  outline: none;
+  transition:
+    rotate 220ms var(--ease-out),
+    box-shadow 160ms ease,
+    filter 160ms ease,
+    margin 200ms var(--ease-out),
+    top 200ms var(--ease-out);
+  box-shadow: 0 5px 14px -7px rgb(0 0 0 / 0.9);
+}
+.arena-permanent[data-tapped] {
+  rotate: 90deg;
+  filter: brightness(0.72);
+}
+.arena-card[data-ready] {
+  box-shadow:
+    0 0 0 1.5px rgb(143 220 255 / 0.75),
+    0 0 16px -2px rgb(90 176 255 / 0.65);
+}
+.arena-card[data-can],
+.arena-item[data-can],
+.arena-seat[data-can] {
+  box-shadow:
+    0 0 0 2px #ffd76a,
+    0 0 20px -2px rgb(255 215 106 / 0.75);
+}
+.arena-card[data-picked],
+.arena-item[data-picked],
+.arena-seat[data-picked] {
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 0 24px 0 rgb(90 176 255 / 0.9);
+}
+.arena-card[data-attacking] {
+  box-shadow:
+    0 0 0 2px var(--target, #ff8a7a),
+    0 0 22px -2px var(--target, #ff8a7a);
+}
+.arena-card:focus-visible,
+.arena-seat:focus-visible,
+.arena-item:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--glow);
+}
+@media (hover: hover) and (pointer: fine) {
+  .arena-permanent:hover {
+    filter: brightness(1.1);
+  }
+  .arena-permanent[data-tapped]:hover {
+    filter: brightness(0.9);
+  }
+  .arena-seat:hover {
+    background: color-mix(in oklab, var(--seat) 12%, transparent);
+  }
+}
+.arena-back {
+  background:
+    radial-gradient(circle at 50% 50%, rgb(90 176 255 / 0.3), transparent 62%),
+    linear-gradient(160deg, #14264a, #0a1226);
+  box-shadow: inset 0 0 0 3px #1f3868;
+}
+.arena-preview {
+  background: var(--subtle);
+}
+/* A creature that only just arrived is still a little unreal. */
+.arena-sick {
+  background: linear-gradient(180deg, rgb(143 220 255 / 0.16), rgb(143 220 255 / 0.04));
+  box-shadow: inset 0 0 0 1px rgb(143 220 255 / 0.35);
+}
+.arena-turn {
+  box-shadow: inset 0 0 0 2px var(--seat);
+  animation: arena-breathe 2.4s ease-in-out infinite;
+}
+@keyframes arena-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+.arena-pile {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: rgb(6 10 20 / 0.7);
+  padding: 0.0625rem 0.375rem;
+  font-size: 0.6875rem;
+  line-height: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.arena-pile > span {
+  font-size: 0.5625rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+.arena-pile:not(span):not(:disabled):hover {
+  border-color: color-mix(in oklab, var(--accent) 50%, var(--line-strong));
+}
+.arena-pile[data-ready] {
+  border-color: rgb(143 220 255 / 0.8);
+  box-shadow: 0 0 12px -2px rgb(90 176 255 / 0.7);
+}
+/* The hand: a fan that squeezes together as it grows, the card pointed at rising out of it. */
+.arena-held {
+  /* Cards overlap a little more with every one past five, and as much as it takes to fit. */
+  --wide: calc(90cqh * 488 / 680);
+  --spill: calc((var(--n) * var(--wide) - 95cqw) / max(var(--n) - 1, 1) / 2);
+  height: 90%;
+  margin-bottom: 0.4rem;
+  margin-inline: calc(max(clamp(0px, (var(--n) - 5) * 0.32rem, 2.1rem), var(--spill)) * -1);
+  rotate: var(--lean);
+  translate: 0 var(--dip);
+  transition:
+    rotate 180ms var(--ease-out),
+    translate 180ms var(--ease-out),
+    margin 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .arena-held:hover {
+    z-index: 40 !important;
+    rotate: 0deg;
+    translate: 0 -12%;
+  }
+}
+.arena-held:focus-within {
+  z-index: 40 !important;
+  rotate: 0deg;
+  translate: 0 -12%;
+}
+.arena-prompt {
+  box-shadow:
+    0 12px 40px -16px rgb(0 0 0 / 0.9),
+    0 0 30px -10px rgb(90 176 255 / 0.55);
+}
+.arena-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+.arena-float {
+  pointer-events: none;
+  animation: arena-float 1400ms var(--ease-out) forwards;
+}
+@keyframes arena-float {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1.15);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+.arena-stacked {
+  animation: arena-stacked 220ms var(--ease-out) backwards;
+}
+@keyframes arena-stacked {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+.arena-arrive {
+  animation: arena-arrive 520ms var(--ease-out) backwards;
+}
+@keyframes arena-arrive {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+    filter: brightness(2) saturate(0.4);
+  }
+}
+.arena-dealt {
+  animation: arena-dealt 380ms var(--ease-out) backwards;
+}
+@keyframes arena-dealt {
+  from {
+    opacity: 0;
+    transform: translateY(40px) rotate(4deg) scale(0.92);
+  }
+}
+@media (max-width: 1023px) {
+  .arena-rail {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 59;
+    width: min(20rem, 88vw);
+    background: var(--surface);
+    translate: 100% 0;
+    visibility: hidden;
+    transition:
+      translate 260ms var(--ease-drawer),
+      visibility 260ms;
+  }
+  .arena-rail[data-open] {
+    translate: 0 0;
+    visibility: visible;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena-card,
+  .arena-held,
+  .arena-rail {
+    transition-duration: 0ms;
+  }
+  .arena-turn {
+    animation: none;
+  }
+  .arena-float,
+  .arena-stacked,
+  .arena-arrive,
+  .arena-dealt {
+    animation-name: theorist-fade;
+  }
+}

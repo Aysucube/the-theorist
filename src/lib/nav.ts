@@ -6,7 +6,7 @@
 export type TransitionType = "nav-forward" | "nav-back" | "nav-fade";
 
 /** The sections in nav order. A card page sits under the front page; Check a Deck (/deck) under My Decks. */
-const SECTIONS = ["/", "/binder", "/decks", "/market", "/shopping"];
+const SECTIONS = ["/", "/binder", "/decks", "/arena", "/market", "/shopping"];
 
 function place(path: string): { section: number; depth: number } {
   const clean = path.replace(/[?#].*$/, "").replace(/\/+$/, "") || "/";

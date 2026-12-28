@@ -10,6 +10,8 @@ describe("transitionFor", () => {
     expect(transitionFor("/decks/abc123", "/market")).toBe("nav-forward");
     expect(transitionFor("/decks", "/decks/abc123")).toBe("nav-forward");
     expect(transitionFor("/shopping", "/market")).toBe("nav-back");
+    expect(transitionFor("/decks", "/arena")).toBe("nav-forward");
+    expect(transitionFor("/market", "/arena")).toBe("nav-back");
   });
 
   it("slides forward going deeper into a section, and back coming out", () => {

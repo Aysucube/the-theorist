@@ -1,7 +1,7 @@
 import type { ComponentType, SVGProps } from "react";
-import { BinderIcon, CreateIcon, DecksIcon, MarketIcon, ShoppingIcon, SynergyIcon } from "./icons";
+import { ArenaIcon, BinderIcon, CreateIcon, DecksIcon, MarketIcon, ShoppingIcon, SynergyIcon } from "./icons";
 
-export type FeatureId = "create" | "binder" | "decks" | "synergy" | "market" | "shopping";
+export type FeatureId = "create" | "binder" | "decks" | "synergy" | "arena" | "market" | "shopping";
 
 export interface Feature {
   id: FeatureId;
@@ -40,6 +40,13 @@ export const FEATURES: Record<FeatureId, Feature> = {
     title: "Check a Deck",
     blurb: "Paste any list to see its curve, game plan, synergies and combos without saving it.",
     Icon: SynergyIcon,
+  },
+  arena: {
+    id: "arena",
+    href: "/arena",
+    title: "Battle Arena",
+    blurb: "Play a full game of Commander against three computer opponents, with your deck or any deck from EDHREC and Archidekt.",
+    Icon: ArenaIcon,
   },
   market: {
     id: "market",

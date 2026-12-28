@@ -24,7 +24,11 @@ const FILE = dataDir("cards", "details.json.gz");
  */
 const ARRIVAL_PATIENCE_MS = 45_000;
 
+/** Bump when CardDetails gains something the arena or the deck pages need, so older copies are made again. */
+const VERSION = 2;
+
 interface Saved {
+  version?: number;
   /** The day of Scryfall's file, e.g. "2026-11-03". */
   date: string;
   cards: CardDetails[];
@@ -64,7 +68,8 @@ async function open() {
     .then((json) => {
       const saved = JSON.parse(json.toString("utf8")) as Saved;
       if (held.byName || !Array.isArray(saved.cards)) return;
-      held.date = saved.date;
+      // A copy from an older version still answers while the day's file is read again for a full one.
+      if (saved.version === VERSION) held.date = saved.date;
       held.byName = byNameOf(saved.cards);
     })
     .catch(() => {
@@ -130,6 +135,6 @@ export async function saveCardIndex(date: string, cards: CardDetails[]): Promise
   held.arrived?.();
   await mkdir(path.dirname(FILE), { recursive: true });
   const temp = `${FILE}.${process.pid}.tmp`;
-  await writeFile(temp, await gzipAsync(JSON.stringify({ date, cards } satisfies Saved)));
+  await writeFile(temp, await gzipAsync(JSON.stringify({ version: VERSION, date, cards } satisfies Saved)));
   await rename(temp, FILE);
 }

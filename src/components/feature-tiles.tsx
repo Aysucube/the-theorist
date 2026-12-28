@@ -37,6 +37,7 @@ export function FeatureTiles() {
     binder: binder.cards.length > 0 ? plural(binder.cards.length, "card") : "Import your collection",
     decks: decks.length > 0 ? `${plural(decks.length, "deck")} saved` : "No decks yet",
     synergy: "Paste a list",
+    arena: "Take a seat",
     market: "Surging cards, in pesos",
     shopping: toBuy > 0 ? `${plural(toBuy, "card")} to buy` : "Your list is empty",
   };
@@ -51,14 +52,16 @@ export function FeatureTiles() {
           <Tile feature={FEATURES[id]} status={ready ? status[id] : undefined} />
         </li>
       ))}
-      <li className="sm:col-span-2 lg:col-span-4">
-        <WideTile feature={FEATURES.market} status={status.market} />
-      </li>
+      {(["arena", "market"] as const).map((id) => (
+        <li key={id} className="sm:col-span-2">
+          <WideTile feature={FEATURES[id]} status={status[id]} />
+        </li>
+      ))}
     </ul>
   );
 }
 
-/** A tile across the whole grid: icon, title and line side by side. */
+/** A tile across half the grid: icon, title and line side by side. */
 function WideTile({ feature, status }: { feature: Feature; status: string }) {
   return (
     <AppLink href={feature.href} className="feature-tile group gap-4 p-5 sm:flex-row sm:items-center sm:gap-5">

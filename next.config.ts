@@ -4,7 +4,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // "use cache: remote" kept on the computer too, so a restarted app answers from disk (see the file).
   cacheHandlers: {
-    remote: require.resolve("./cache-handlers/remote.js"),
+    // Found from this file, not from wherever the server was started.
+    remote: require.resolve(`${__dirname}/cache-handlers/remote.js`),
   },
   // The desktop app ships the server on its own, with only the packages it uses, built apart
   // from the launcher's .next (see desktop/). Every image is unoptimized, so it leaves out sharp;

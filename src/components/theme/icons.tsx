@@ -108,6 +108,17 @@ export function SearchIcon(props: IconProps) {
 }
 
 /** Create: a card with a plus. */
+/** Two crossed swords. */
+export function ArenaIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 3.5 13.6 13.1M16 3.5 6.4 13.1" />
+      <path d="m11.4 15.2 4-4M8.6 15.2l-4-4" />
+      <path d="m14.2 13.8 2.4 2.7M5.8 13.8l-2.4 2.7" />
+    </Icon>
+  );
+}
+
 export function CreateIcon(props: IconProps) {
   return (
     <Icon {...props}>

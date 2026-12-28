@@ -55,6 +55,10 @@ export interface CardDetails extends CardInfo {
   /** Front face's printed power and toughness, if it has a P/T box. */
   power?: string;
   toughness?: string;
+  /** The loyalty a planeswalker starts with. */
+  loyalty?: string;
+  /** What's printed on the other face or half, for cards with two (its rules text is in oracleText). */
+  back?: { manaCost?: string; power?: string; toughness?: string; loyalty?: string };
   /** Can lead a deck (see lib/commander-rules.ts). Missing on details saved by older versions. */
   canBeCommander?: boolean;
 }

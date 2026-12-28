@@ -19,6 +19,7 @@ interface RawFace {
   /** Printed power and toughness ("6", "*"); missing on cards without a P/T box. */
   power?: string;
   toughness?: string;
+  loyalty?: string;
   image_uris?: { normal?: string; small?: string; art_crop?: string };
 }
 
@@ -358,7 +359,7 @@ async function fetchCardDetails(names: string[]): Promise<Record<string, CardDet
 }
 
 export function toCardDetails(card: RawCard): CardDetails {
-  const front = card.card_faces?.[0];
+  const [front, back] = card.card_faces ?? [];
   return {
     ...toCardInfo(card),
     layout: card.layout,
@@ -367,6 +368,8 @@ export function toCardDetails(card: RawCard): CardDetails {
     cmc: card.cmc ?? 0,
     power: front?.power ?? card.power,
     toughness: front?.toughness ?? card.toughness,
+    loyalty: front?.loyalty ?? card.loyalty,
+    back: back && { manaCost: back.mana_cost || undefined, power: back.power, toughness: back.toughness, loyalty: back.loyalty },
     canBeCommander: toCard(card).canBeCommander,
   };
 }

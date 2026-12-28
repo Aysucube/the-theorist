@@ -12,6 +12,7 @@ import type {
   EdhrecThemePage,
 } from "@/lib/types";
 import { SourceError, sourceFetch } from "./http";
+import type { FoundDeck } from "./archidekt";
 import { keptCopies } from "./kept-copies";
 
 // EDHREC has no official API. These are the JSON files its own pages load,
@@ -32,6 +33,8 @@ interface RawCardView {
   url?: string;
   /** On card pages: how many times more often it's played with that card than overall. */
   lift?: number;
+  /** On commander lists: its page's name. */
+  sanitized?: string;
 }
 
 export interface RawPage {
@@ -51,6 +54,8 @@ export interface RawPage {
   bracket_counts?: Record<string, number>;
   /** Set instead of data when EDHREC sends a name to its canonical page, e.g. "/cards/fire-ice". */
   redirect?: string;
+  /** On average deck pages: the deck itself, as [name, copies] by card type. */
+  deck?: { commander?: string[]; cards?: Record<string, [string, number][]> };
   /** Names of cards EDHREC considers similar (e.g. other mana rocks for Sol Ring). */
   similar?: unknown[];
   /** On commander pages: the playstyles (themes) its decks are built around, most decks first. */
@@ -321,6 +326,38 @@ async function fetchPage(path: string, redirectsLeft: number): Promise<{ page: R
     return redirectsLeft > 0 ? fetchPage(page.redirect.replace(/^\//, ""), redirectsLeft - 1) : null;
   }
   return { page, path };
+}
+
+/** How strong a deck to ask for, in EDHREC's words for the brackets. */
+export type AverageBracket = "core" | "upgraded" | "optimized" | "cedh";
+
+/** The deck EDHREC puts together from everyone's lists for a commander. */
+export function parseAverageDeck(page: RawPage, path: string): FoundDeck | null {
+  const commanders = page.deck?.commander ?? [];
+  const cards = Object.values(page.deck?.cards ?? {}).flat().flatMap(([name, qty]) => (name && qty > 0 && !commanders.includes(name) ? [{ name, qty }] : []));
+  const total = commanders.length + cards.reduce((sum, c) => sum + c.qty, 0);
+  // Some commanders have too few decks for a whole one.
+  if (commanders.length < 1 || commanders.length > 2 || total < 90) return null;
+  return { name: `${commanders.map((c) => c.split(",")[0]).join(" & ")}: EDHREC average`, url: `${SITE}/${path}`, commanders, cards };
+}
+
+/** A commander's average deck, at a bracket if one is asked for and EDHREC has it. */
+export async function getAverageDeck(slug: string, bracket?: AverageBracket): Promise<FoundDeck | null> {
+  for (const path of [...(bracket ? [`average-decks/${slug}/${bracket}`] : []), `average-decks/${slug}`]) {
+    const result = await getPage(path);
+    const deck = result && parseAverageDeck(result.page, result.path);
+    if (deck) return deck;
+  }
+  return null;
+}
+
+/** The commanders on one page of EDHREC's most-played list (the past two years), 100 at a time from 0. */
+export const COMMANDER_PAGES = 12;
+export async function getPlayedCommanders(page: number): Promise<{ name: string; slug: string }[]> {
+  const result = await getPage(page <= 0 ? "commanders/year" : `commanders/year-past2years-${page}`);
+  // Later pages are only the cards, without the page around them.
+  const views = result?.page.container?.json_dict?.cardlists?.[0]?.cardviews ?? (result?.page as { cardviews?: RawCardView[] } | undefined)?.cardviews ?? [];
+  return views.flatMap((v) => (v.name && v.sanitized && /^[a-z0-9-]+$/.test(v.sanitized) ? [{ name: v.name, slug: v.sanitized }] : []));
 }
 
 /** The combos on a commander's EDHREC combo page, in EDHREC's order. */
