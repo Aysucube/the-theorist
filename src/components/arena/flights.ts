@@ -18,7 +18,8 @@ const SHIFT_MS = 260;
 /** Past this many at once (a wheel, a board wipe) the rest just appear. */
 const MOST = 28;
 
-const still = () => arena.pace === 0 || matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Nothing flies in a hidden window either: it would all take off at once on coming back. */
+const still = () => arena.pace === 0 || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function spots(root: HTMLElement): Map<number, Spot> {
   const out = new Map<number, Spot>();

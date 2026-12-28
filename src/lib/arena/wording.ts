@@ -17,7 +17,8 @@ export function saidToYou(text: string): string {
   const owned = text.match(/^You['’]s (.*)$/);
   if (owned) return `Your ${owned[1]}`;
   const [, verb, rest] = text.match(/^You (\w+)(.*)$/) ?? [];
-  if (verb) return `You ${plural(verb)}${rest.replace(/ their /g, " your ").replace(/ themselves\b/g, " yourself")}`;
+  // The few lines with a second verb, spelled out so the "and" in a card's name is left alone.
+  if (verb) return `You ${plural(verb)}${rest.replace(/ their /g, " your ").replace(/ themselves\b/g, " yourself").replace(/ and (finds|loses)(?= nothing$| \d+ life$)/, (_, second) => ` and ${plural(second)}`)}`;
   // "attacks You with…", "3 to You (37)", "→ You": never the You in a card's name.
   return text.replace(/(attacks|→|, | to| from| at) You(?= with |[,:()]| \(|$)/g, "$1 you").replace(/^(.*[^'’]) You$/, "$1 you");
 }
