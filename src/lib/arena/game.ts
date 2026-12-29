@@ -6,7 +6,7 @@ import { Effects, overloaded } from "./effects";
 import { addCosts, NO_COST, pay } from "./mana";
 import type { Flow, Hit } from "./moves";
 import { isPermanentCard, type CastWay, type Ctx } from "./table";
-import type { Action, Activated, Attack, CardDef, Color, Cost, Effect, GameEvent, GameState, Mana, ManaCost, Manual, Player, Seat, StackItem, Step, Trigger } from "./types";
+import type { Action, Activated, Attack, CardDef, Color, Cost, Effect, GameEvent, GameState, Mana, ManaCost, Manual, Mulligan, Player, Seat, StackItem, Step, Trigger } from "./types";
 
 /** Bump when the rules engine changes in a way that would replay a saved game differently. */
 export const ENGINE = 1;
@@ -19,11 +19,16 @@ export interface ArenaDeck {
   cards: { card: CardInput; qty: number }[];
 }
 
+/** Cards that go to the bottom when keeping after this many mulligans; the first is free, as in any game of three or more (rule 103.5c). */
+export const putBack = (rule: Mulligan, taken: number): number => (rule === "friendly" ? 0 : Math.max(0, taken - 1));
+/** Whether another one is allowed: regular mulligans stop once only two cards would be kept. */
+export const canMulligan = (rule: Mulligan, taken: number): boolean => rule === "friendly" || taken < 6;
+
 const EMPTY_POOL = (): Record<Mana, number> => ({ W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 });
 
-export function newGame(seed: number, decks: ArenaDeck[], humans: Seat[] = [0]): Game {
+export function newGame(seed: number, decks: ArenaDeck[], humans: Seat[] = [0], mulligan: Mulligan = "regular"): Game {
   const state: GameState = {
-    seed, rng: seed | 0, turn: 0, active: 0, step: "untap", priority: null, players: [], objs: {}, battlefield: [], stack: [], attacks: [], waiting: [], delayed: [],
+    seed, rng: seed | 0, mulligan, turn: 0, active: 0, step: "untap", priority: null, players: [], objs: {}, battlefield: [], stack: [], attacks: [], waiting: [], delayed: [],
     emblems: [], resolving: null, gone: {}, goneCmc: {}, turnBegan: decks.map(() => -1), resolved: {}, castThisTurn: [], extraTurns: [], extraCombats: 0, monarch: null, initiative: null, castBefore: [], combats: 0, hushed: {}, fog: false, diedThisTurn: 0, nextId: 1, log: [], over: false, winner: null,
   };
   const game = new Game(state);
@@ -89,18 +94,19 @@ export class Game extends Effects {
     }
   }
 
-  /** Seven cards each, and the London mulligan with the first one free (rules 103.5 and 103.5c). */
+  /** Seven cards each, and the London mulligan with the first one free (rules 103.5 and 103.5c), or one that never costs a card. */
   private *mulligans(): Flow {
+    const rule = this.s.mulligan;
     const deciding = new Set(this.alive());
     for (const p of deciding) for (let i = 0; i < 7; i++) this.takeCard(p);
     while (deciding.size > 0) {
       for (const seat of this.apnap()) {
         if (!deciding.has(seat)) continue;
         const p = this.s.players[seat];
-        const ans = yield { ask: "mulligan", seat, taken: p.mulligans };
-        if (!("keep" in ans) || ans.keep || p.mulligans >= 6) {
+        const ans = yield { ask: "mulligan", seat, taken: p.mulligans, rule };
+        if (!("keep" in ans) || ans.keep || !canMulligan(rule, p.mulligans)) {
           deciding.delete(seat);
-          const bottom = Math.max(0, p.mulligans - 1);
+          const bottom = putBack(rule, p.mulligans);
           if (bottom > 0) for (const id of yield* this.pickCards(seat, [...p.hand], bottom, bottom, "bottom", `Put ${bottom === 1 ? "a card" : `${bottom} cards`} on the bottom`)) this.move(id, "library", "bottom");
           this.log("act", `${p.name} keeps ${p.hand.length}`, seat);
         } else {

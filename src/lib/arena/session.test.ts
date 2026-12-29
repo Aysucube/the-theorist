@@ -104,6 +104,55 @@ describe("Session", () => {
     expect(session.over || session.ask?.ask !== "priority" || session.game.s.active === YOU).toBe(true);
   });
 
+  /** Sends back that many hands, then keeps one. */
+  function mulligan(session: Session, times: number) {
+    for (let sent = 0; session.game.s.turn === 0; ) {
+      if (session.ask?.seat !== YOU) session.step(HANDLING);
+      else if (session.ask.ask === "mulligan") session.answer({ keep: sent++ >= times });
+      else session.answer(decide(session));
+    }
+    return session.game.s.players[YOU].hand.length;
+  }
+  const kept = (session: Session) => session.game.s.log.filter((l) => / keeps? \d/.test(l.text)).map((l) => Number(l.text.match(/\d+$/)![0]));
+
+  it("puts a card back for each regular mulligan after the first", () => {
+    expect([0, 1, 2, 4].map((times) => mulligan(new Session(table(), 61), times))).toEqual([7, 7, 6, 4]);
+    expect(mulligan(new Session(table(), 61), 20)).toBe(2);
+  });
+
+  it("never puts any back for friendly ones, for anyone at the table", () => {
+    for (const times of [1, 3, 12]) {
+      const session = new Session(table(), 61, "friendly");
+      expect(mulligan(session, times)).toBe(7);
+      expect(session.game.s.players[YOU].mulligans).toBe(times);
+      expect(kept(session)).toEqual([7, 7, 7, 7]);
+    }
+  });
+
+  it("has the computer hold out for a good hand when another costs nothing, but not forever", () => {
+    const landless = ["You", "Ben"].map((n) => benchDeck(n, [{ card: creature("Grizzly Bears", 2, 2, "", { manaCost: "{1}{G}" }), qty: 99 }]));
+    const taken = (rule: "regular" | "friendly") => {
+      const session = new Session(landless, 61, rule);
+      mulligan(session, 0);
+      return session.game.s.players[1].mulligans;
+    };
+    expect([taken("regular"), taken("friendly")]).toEqual([3, 8]);
+  });
+
+  it("picks a game up again with the mulligans it began with, regular for older ones", () => {
+    const friendly = new Session(table(), 61, "friendly");
+    mulligan(friendly, 3);
+    const saved = friendly.save();
+    expect(standing(Session.from(JSON.parse(JSON.stringify(saved)))!)).toBe(standing(friendly));
+    const regular = new Session(table(), 61);
+    mulligan(regular, 3);
+    const { mulligan: rule, ...older } = regular.save();
+    expect(rule).toBe("regular");
+    expect(standing(Session.from(older)!)).toBe(standing(regular));
+    while (friendly.ask?.ask !== "mulligan") friendly.undo();
+    expect(friendly.ask).toMatchObject({ taken: 3, rule: "friendly" });
+  });
+
   it("folds runs of passes together when saving", () => {
     const answers: Answer[] = [PASS, PASS, { keep: true }, PASS];
     expect(packAnswers(answers)).toEqual([2, { keep: true }, 1]);

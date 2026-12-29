@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
+import { canMulligan } from "@/lib/arena";
 import type { Seat } from "@/lib/arena/types";
 import type { CardView, SeatView, TableView } from "@/lib/arena/view";
 import { useAnswering, type Answering } from "./answering";
@@ -110,7 +111,9 @@ function Table({ snapshot, view, onNew }: { snapshot: Snapshot; view: TableView;
           return;
         }
         if (ask?.ask === "mulligan") {
-          if (key === "m") arena.answer({ keep: false });
+          if (key === "m") {
+            if (canMulligan(ask.rule, ask.taken)) arena.answer({ keep: false });
+          }
           else if (key === "enter" && !button) arena.answer({ keep: true });
           return;
         }
@@ -224,7 +227,7 @@ function Table({ snapshot, view, onNew }: { snapshot: Snapshot; view: TableView;
       <Arrows root={root} arrows={useArrows(view, answering, ask?.ask)} />
       {viewing && open && <ZoneViewer seat={viewing} zone={open.zone} onClose={() => setOpen(null)} onCard={(card, el) => onCard(card, el, false)} />}
       <div ref={sky} aria-hidden className="pointer-events-none fixed inset-0 z-[55]" />
-      {ask?.ask === "mulligan" && <OpeningHand hand={view.hand} taken={ask.taken} />}
+      {ask?.ask === "mulligan" && <OpeningHand hand={view.hand} taken={ask.taken} rule={ask.rule} />}
       {(view.over || you.lost) && looking !== (view.over ? "over" : "out") && <GameOver view={view} onNew={onNew} onLook={() => setLooking(view.over ? "over" : "out")} />}
       {help && <Help onClose={() => setHelp(false)} />}
       {typed && <TypedDialog typed={typed} onClose={() => setTyped(null)} />}

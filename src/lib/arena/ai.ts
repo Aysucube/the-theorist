@@ -4,7 +4,7 @@
 import { definition } from "./card";
 import type { Game } from "./game";
 import { isPermanentCard, type Ctx, type Look } from "./table";
-import type { Action, Activated, Amount, Answer, Ask, CardDef, Color, Cost, Effect, Filter, Mode, Purpose, Ref, Seat, StackItem, TargetRef, TargetSpec, Who } from "./types";
+import type { Action, Activated, Amount, Answer, Ask, CardDef, Color, Cost, Effect, Filter, Mode, Mulligan, Purpose, Ref, Seat, StackItem, TargetRef, TargetSpec, Who } from "./types";
 
 const KEYWORD_WORTH: Record<string, number> = { flying: 1, trample: 0.6, deathtouch: 1, lifelink: 0.8, "double strike": 2, "first strike": 0.5, vigilance: 0.4, haste: 0.4, hexproof: 0.8, indestructible: 1.5, menace: 0.5, ward: 0.6, infect: 1.5, "protection from everything": 3 };
 
@@ -517,7 +517,7 @@ export class Brain {
     }
     switch (ask.ask) {
       case "mulligan":
-        return { keep: this.keepHand(ask.taken) };
+        return { keep: this.keepHand(ask.taken, ask.rule) };
       case "priority":
         return { action: this.act() };
       case "targets":
@@ -539,13 +539,15 @@ export class Brain {
     }
   }
 
-  private keepHand(taken: number): boolean {
+  private keepHand(taken: number, rule: Mulligan): boolean {
     const hand = this.g.player(this.seat).hand.map((id) => this.g.def(id));
     const lands = hand.filter((d) => d.types.includes("land") || d.back).length;
-    if (taken >= 3) return true;
+    // Another hand costs nothing at a friendly table, so there's no settling for a poor one, short of looking all day.
+    const free = rule === "friendly";
+    if (taken >= (free ? 8 : 3)) return true;
     const cheap = hand.filter((d) => !d.types.includes("land") && d.cmc <= 3).length;
     if (lands < 2 || lands > 5) return false;
-    return lands > 2 || cheap > 1 || taken > 0;
+    return lands > 2 || cheap > 1 || (taken > 0 && !free);
   }
 
   private lands(): number {

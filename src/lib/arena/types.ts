@@ -852,9 +852,13 @@ export interface LogLine {
   todo?: true;
 }
 
+/** How opening hands are sent back: by the rules, or the kitchen-table way, for a new seven as often as you like. */
+export type Mulligan = "regular" | "friendly";
+
 export interface GameState {
   seed: number;
   rng: number;
+  mulligan: Mulligan;
   turn: number;
   active: Seat;
   step: Step;
@@ -942,7 +946,7 @@ export type Action =
 export type Purpose = "harm" | "help" | "sacrifice" | "discard" | "search" | "return" | "counter" | "bottom" | "tap" | "untap" | "copy" | "keep" | "other";
 
 export type Ask =
-  | { ask: "mulligan"; seat: Seat; taken: number }
+  | { ask: "mulligan"; seat: Seat; taken: number; rule: Mulligan }
   | { ask: "priority"; seat: Seat }
   | { ask: "targets"; seat: Seat; spec: TargetSpec; legal: TargetRef[]; min: number; max: number; purpose: Purpose; source: number; text: string; effects: Effect[]; index: number; x: number; canCancel: boolean }
   | { ask: "cards"; seat: Seat; ids: number[]; min: number; max: number; purpose: Purpose; text: string; source?: number; hidden?: true; canCancel?: true }

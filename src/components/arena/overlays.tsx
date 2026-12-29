@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { canMulligan, putBack } from "@/lib/arena";
+import type { Mulligan } from "@/lib/arena/types";
 import type { CardView, SeatView, TableView } from "@/lib/arena/view";
 import { Sigil } from "../theme/sigil";
 import { CardFace } from "./card-face";
@@ -9,10 +11,11 @@ import { PILE_NAMES, type PileZone } from "./seat-panel";
 import { SEAT_COLORS } from "./seat-colors";
 import { arena } from "./store";
 
-/** Your opening hand, to keep or send back. The first mulligan is free, as in Commander. */
-export function OpeningHand({ hand, taken }: { hand: CardView[]; taken: number }) {
+/** Your opening hand, to keep or send back. The first mulligan is free, as in Commander, and at a friendly table so are the rest. */
+export function OpeningHand({ hand, taken, rule }: { hand: CardView[]; taken: number; rule: Mulligan }) {
   const lands = hand.filter((c) => /\bLand\b/.test(c.typeLine)).length;
-  const back = Math.max(0, taken - 1);
+  const back = putBack(rule, taken);
+  const free = putBack(rule, taken + 1) === 0;
   return (
     <div className="absolute inset-0 z-[56] flex flex-col items-center justify-center gap-6 bg-background/80 p-4 backdrop-blur-sm lg:right-[17.5rem]">
       <div className="text-center">
@@ -32,8 +35,8 @@ export function OpeningHand({ hand, taken }: { hand: CardView[]; taken: number }
         ))}
       </ul>
       <div className="flex gap-3">
-        <button type="button" className="btn btn-secondary btn-lg" onClick={() => arena.answer({ keep: false })} disabled={hand.length <= 1}>
-          Mulligan <kbd className="font-sans text-[11px] text-muted">{taken === 0 ? "M · free" : "M"}</kbd>
+        <button type="button" className="btn btn-secondary btn-lg" onClick={() => arena.answer({ keep: false })} disabled={!canMulligan(rule, taken)}>
+          Mulligan <kbd className="font-sans text-[11px] text-muted">{free ? "M · free" : "M"}</kbd>
         </button>
         <button type="button" autoFocus className="btn btn-primary btn-lg" onClick={() => arena.answer({ keep: true })}>
           Keep hand <kbd className="font-sans text-[11px] opacity-60">Enter</kbd>

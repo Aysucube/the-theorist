@@ -6,7 +6,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { DEFAULT_STOPS, Session, YOU, type ArenaDeck, type Handling, type SavedGame, type Stops } from "@/lib/arena";
 import type { DeckSite, Strength } from "@/lib/arena/decks";
-import type { Action, Answer, Ask, LogLine, Manual } from "@/lib/arena/types";
+import type { Action, Answer, Ask, LogLine, Manual, Mulligan } from "@/lib/arena/types";
 import { cardsOf, placesOf, viewOf, type CardView, type TableView } from "@/lib/arena/view";
 import type { DeckRelated } from "@/lib/deck-beta/related";
 import { createLocalStore } from "@/lib/local-store";
@@ -27,6 +27,8 @@ export interface ArenaSettings {
   speed: Speed;
   stops: Stops;
   byHand: Handling["byHand"];
+  /** For the next game; regular until you've picked one. */
+  mulligan?: Mulligan;
   seats: SeatChoice[];
 }
 const RANDOM: SeatChoice = { from: "random", site: "any", strength: "any" };
@@ -46,7 +48,7 @@ export function useArenaSettings() {
 }
 
 // The decks are big and never change during a game; the moves are small and change with every one.
-type Table = Pick<SavedGame, "engine" | "seed" | "decks">;
+type Table = Pick<SavedGame, "engine" | "seed" | "decks" | "mulligan">;
 type Moves = Pick<SavedGame, "answers" | "marks" | "check" | "savedAt"> & { seed: number };
 const tableStore = createLocalStore<Table | null>("commander-ph:arena-table", null, (v): v is Table | null => v === null || (typeof v === "object" && Array.isArray((v as Table).decks)));
 const movesStore = createLocalStore<Moves | null>("commander-ph:arena-moves", null, (v): v is Moves | null => v === null || (typeof v === "object" && Array.isArray((v as Moves).answers)));
@@ -132,9 +134,9 @@ class Runner {
     return { stops, byHand, full: this.full || this.hold, skip: this.skip?.kind ?? null };
   }
 
-  start(decks: ArenaDeck[], seed: number) {
-    this.begin(new Session(decks, seed));
-    tableStore.set({ engine: this.session!.save().engine, seed, decks });
+  start(decks: ArenaDeck[], seed: number, mulligan: Mulligan = "regular") {
+    this.begin(new Session(decks, seed, mulligan));
+    tableStore.set({ engine: this.session!.save().engine, seed, decks, mulligan });
     this.save();
   }
   /** Picks the unfinished game back up. False when it was played under older rules. */

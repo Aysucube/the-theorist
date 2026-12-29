@@ -224,6 +224,10 @@ four ways: **random** (EDHREC's average deck for one of the 1,200 most-played co
 100-card deck from Archidekt, at any bracket you ask for), **by commander**, one of **My Decks**, or
 a **pasted list**. Shuffle the random ones again until you like the table, then start.
 
+Pick how **mulligans** work before you start: **regular** (Commander's own: the first is free, then one
+more card goes to the bottom each time) or **friendly** (a new seven as often as you like, with nothing
+put back). The computer players follow the same one.
+
 - **The stack works as in the rules.** Spells and abilities wait on it, every player in turn order
   gets priority to answer, and the top one resolves first. Whoever acts keeps priority, triggers
   that go off together go on in turn order (yours in the order you pick, asked once a game), a

@@ -5,7 +5,7 @@
 // undoing a move or coming back to a game later is playing it again up to there.
 import { Brain } from "./ai";
 import { ENGINE, newGame, type ArenaDeck, type Game } from "./game";
-import type { Answer, Ask, Seat, Step } from "./types";
+import type { Answer, Ask, Mulligan, Seat, Step } from "./types";
 
 /** Your seat. */
 export const YOU: Seat = 0;
@@ -32,6 +32,8 @@ export interface SavedGame {
   engine: number;
   seed: number;
   decks: ArenaDeck[];
+  /** Not there in games from before there was a choice, which were regular. */
+  mulligan?: Mulligan;
   answers: Kept[];
   /** Where your own decisions are among the answers, for undo. */
   marks: number[];
@@ -71,14 +73,14 @@ export class Session {
   /** How you've ordered triggers that go off together, by which ones they are, so each set is only asked about once. */
   private readonly orders = new Map<string, string[]>();
 
-  constructor(readonly decks: ArenaDeck[], readonly seed: number, answers: Answer[] = [], marks: number[] = []) {
+  constructor(readonly decks: ArenaDeck[], readonly seed: number, readonly mulligan: Mulligan = "regular", answers: Answer[] = [], marks: number[] = []) {
     this.replay(answers, marks);
   }
 
   static from(saved: SavedGame): Session | null {
     if (saved.engine !== ENGINE) return null;
     try {
-      const session = new Session(saved.decks, saved.seed, unpackAnswers(saved.answers), saved.marks);
+      const session = new Session(saved.decks, saved.seed, saved.mulligan, unpackAnswers(saved.answers), saved.marks);
       return session.check() === saved.check ? session : null;
     } catch {
       // Answers that no longer fit: a card's text or the computer's judgment changed since.
@@ -90,12 +92,12 @@ export class Session {
     return [turn, log.length, rng, ...players.map((p) => p.life)].join();
   }
   save(): SavedGame {
-    return { engine: ENGINE, seed: this.seed, decks: this.decks, answers: packAnswers(this.answers), marks: [...this.marks], check: this.check(), savedAt: Date.now() };
+    return { engine: ENGINE, seed: this.seed, decks: this.decks, mulligan: this.mulligan, answers: packAnswers(this.answers), marks: [...this.marks], check: this.check(), savedAt: Date.now() };
   }
 
   /** Starts over and gives the same answers again. */
   private replay(answers: Answer[], marks: number[]) {
-    this.game = newGame(this.seed, this.decks, [YOU]);
+    this.game = newGame(this.seed, this.decks, [YOU], this.mulligan);
     this.brains = this.decks.map((_, seat) => new Brain(this.game, seat, this.seed));
     this.flow = this.game.play();
     this.answers.length = 0;
