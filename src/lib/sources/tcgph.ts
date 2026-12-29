@@ -1,4 +1,6 @@
-import * as cheerio from "cheerio";
+import { selectAll } from "css-select";
+import { textContent } from "domutils";
+import { parseDocument } from "htmlparser2";
 import { cacheLife } from "next/cache";
 import { copiesOf, enoughFor } from "@/lib/stock";
 import type {
@@ -36,72 +38,88 @@ export interface ParsedCardPage {
   nextPage: number | null;
 }
 
-function text(s: string | undefined) {
-  return s?.replace(/\s+/g, " ").trim() ?? "";
+type Page = ReturnType<typeof parseDocument>;
+type PageNode = Page | Page["children"][number];
+type Tag = NonNullable<ReturnType<typeof import("domutils").findOne>>;
+
+/** The tags inside another that match a CSS selector, in page order. */
+const find = (query: string, within: PageNode | null | undefined) => (within ? selectAll<PageNode, Tag>(query, within) : []);
+
+/** The nearest tag of this name around a tag. */
+function around(tag: Tag, name: string): Tag | undefined {
+  let at: PageNode | null = tag;
+  while (at && !("name" in at && at.name === name)) at = at.parent;
+  return (at as Tag | null) ?? undefined;
 }
+
+/** What tags say, on one line. */
+const text = (...tags: (Tag | undefined)[]) =>
+  tags
+    .map((tag) => (tag ? textContent(tag) : ""))
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /** Reads one TCGph card page. `pageUrl` is the card's base URL, used as a fallback link. */
 export function parseCardPage(html: string, pageUrl: string, page = 1): ParsedCardPage {
-  const $ = cheerio.load(html);
+  const document = parseDocument(html);
 
-  const isCardPage = $('script[type="application/ld+json"]')
-    .toArray()
-    .some((el) => {
-      try {
-        return (JSON.parse($(el).text()) as { "@type"?: string })["@type"] === "Product";
-      } catch {
-        return false;
-      }
-    });
+  const isCardPage = find('script[type="application/ld+json"]', document).some((script) => {
+    try {
+      return (JSON.parse(textContent(script)) as { "@type"?: string })["@type"] === "Product";
+    } catch {
+      return false;
+    }
+  });
 
   // Each store link carries its data as attributes; group them by printing.
   const prints = new Map<string, TcgphPrint>();
-  $('a[data-ga-event="store_click"]').each((_, el) => {
-    const link = $(el);
-    const printId = link.attr("data-card-print-id") ?? "";
-    const priceCentavos = Number(link.attr("data-ga-price"));
-    if (!printId || !Number.isFinite(priceCentavos)) return;
+  for (const link of find('a[data-ga-event="store_click"]', document)) {
+    const printId = link.attribs["data-card-print-id"] ?? "";
+    const priceCentavos = Number(link.attribs["data-ga-price"]);
+    if (!printId || !Number.isFinite(priceCentavos)) continue;
 
     let print = prints.get(printId);
     if (!print) {
       // The printing's details sit beside the listing list (<dl>).
-      const block = link.closest("dl").parent();
+      const block = around(link, "dl")?.parent;
       // Two links go to the printing: the image, then the set name.
-      const printLink = block.find('a[href^="/cards/"]').filter((_, a) => $(a).find("img").length === 0);
-      const [setCode, number] = block.find("p").eq(0).find("span").map((_, s) => text($(s).text())).get();
-      const [finish, language] = block.find("p").eq(1).find("span").map((_, s) => text($(s).text())).get();
+      const printLink = find('a[href^="/cards/"]', block).find((a) => find("img", a).length === 0);
+      const lines = find("p", block);
+      const [setCode, number] = find("span", lines[0]).map((s) => text(s));
+      const [finish, language] = find("span", lines[1]).map((s) => text(s));
       // TCGph shows Scryfall's image for the printing (cards.scryfall.io, no rate limit).
-      const image = block.find("img").first().attr("src");
+      const image = find("img", block)[0]?.attribs.src;
       print = {
         printId,
-        setName: text(printLink.first().text()),
+        setName: text(printLink),
         setCode,
         collectorNumber: number?.replace(/^#/, ""),
         finish,
         language,
-        url: printLink.first().attr("href") ? SITE + printLink.first().attr("href") : pageUrl,
+        url: printLink?.attribs.href ? SITE + printLink.attribs.href : pageUrl,
         imageUrl: image?.startsWith("https://") ? image : undefined,
         listings: [],
       };
       prints.set(printId, print);
     }
 
-    const row = link.closest("dd");
-    const condition = row.find("span[title]").first();
-    const quantity = Number(row.find("span").not("[title]").first().text().replace(/\D/g, ""));
+    const row = around(link, "dd");
+    const condition = find("span[title]", row)[0];
+    const quantity = Number(text(find("span:not([title])", row)[0]).replace(/\D/g, ""));
     const listing: TcgphListing = {
-      listingId: link.attr("data-listing-id") ?? `${printId}-${print.listings.length}`,
-      store: link.attr("data-ga-store") ?? text(link.closest("div").find("dt").text()),
-      condition: text(condition.text()),
-      conditionLabel: condition.attr("title"),
+      listingId: link.attribs["data-listing-id"] ?? `${printId}-${print.listings.length}`,
+      store: link.attribs["data-ga-store"] ?? text(...find("dt", around(link, "div"))),
+      condition: text(condition),
+      conditionLabel: condition?.attribs.title,
       quantity: quantity || undefined,
       pricePhp: priceCentavos / 100,
-      url: link.attr("href") ?? pageUrl,
+      url: link.attribs.href ?? pageUrl,
     };
     print.listings.push(listing);
-  });
+  }
 
-  const nextPage = $(`a[href$="?page=${page + 1}"]`).length > 0 ? page + 1 : null;
+  const nextPage = find(`a[href$="?page=${page + 1}"]`, document).length > 0 ? page + 1 : null;
   return { isCardPage, prints: [...prints.values()], nextPage };
 }
 

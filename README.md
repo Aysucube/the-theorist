@@ -555,10 +555,9 @@ otherwise it's memory only, like Next's own.
 - For decks needing more than three stores, the shopping list uses a quick
   approximation, which may not always find the fewest stores.
 
-## Known `npm audit` warning
+## Known `npm audit` warnings
 
-`npm audit` reports a high-severity issue in `braces`, pulled in by
-`eslint-config-next` for linting. It only runs on developer machines and CI, never
-in the deployed app (`npm audit --omit=dev` reports 0 vulnerabilities), and no
-fixed version of `braces` exists yet. `npm audit fix --force` would downgrade the
-lint config to an old Next.js version, so don't run it.
+`npm audit` is clean for the app itself. In `desktop/` it still lists `tar`, `minimatch` and `semver`,
+pulled in by `electron-builder` to package the installers. They only run on the computer that builds
+an installer and never ship in the app, and no `electron-builder` release has the fixed versions yet.
+`npm audit fix --force` would downgrade it to an old version, so don't run it.
